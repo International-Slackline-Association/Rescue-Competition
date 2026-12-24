@@ -1,6 +1,6 @@
 # Slack Rescue Competition
 
-Website for the International Slackline Association's rescue practice competition. People log in with their ISA account, submit practice rescues with a proof photo and everyone involved, and climb the ranking for their role (victim, on-the-line rescuer, ground rescuer).
+Website for the International Slackline Association's rescue practice competition. People log in with their ISA account, submit practice rescues with a proof photo and their own role, and climb the ranking for their role (victim, on-the-line rescuer, ground rescuer).
 
 Stack: Laravel 13 · Filament 5 (admin) · Blade + Tailwind 4 · MySQL. See [docs/STACK.md](docs/STACK.md) for why.
 
@@ -44,7 +44,7 @@ Open http://localhost:8000. While `COGNITO_CLIENT_ID` is empty, **Log in** shows
 
 Login is OIDC against the ISA Cognito user pool (`auth.slacklineinternational.org`). ISA has to register an app client for this site with the callback URL `https://slackrescue.online/auth/callback`. Then set `COGNITO_CLIENT_ID` and `COGNITO_CLIENT_SECRET` in `.env`. Step by step: [docs/ISA-LOGIN.md](docs/ISA-LOGIN.md).
 
-People can be added to a rescue before they have ever logged in, by ISA ID or email. They get a placeholder account that is claimed on their first login.
+People submit for themselves only: a submission covers the logged-in user and one role. Earlier versions let people add others by ISA ID or email. Placeholder accounts from that time are still claimed on first login.
 
 ## Deploy
 

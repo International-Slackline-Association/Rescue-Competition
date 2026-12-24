@@ -14,7 +14,7 @@ Everything is MIT-licensed. An LLM can manage all of it: the code (Boost), the d
 | Need | Shape |
 |---|---|
 | Info pages (rules, about) | few, rarely change → content |
-| Rescues: image + involved ISA users with roles | relational data, many-to-many |
+| Rescues: image + the submitter's role | relational data |
 | Ranking per role (victim / line rescuer / ground rescuer) | aggregate SQL query |
 | Profile: all rescues of a person | join |
 | Users create/edit own rescues, admin deletes | per-record authorization |
@@ -52,7 +52,7 @@ Why not WordPress: it's the easiest to host, but this domain fights its data mod
             auth.slacklineinternational.org (ISA Cognito pool, eu-central-1)
 ```
 
-- **Frontend:** server-rendered Blade + Tailwind, built once in CI. Add Alpine only for small interactions such as the people picker. No SPA: there's nothing app-like enough to justify one.
+- **Frontend:** server-rendered Blade + Tailwind, built once in CI. Add Alpine only for small interactions. No SPA: there's nothing app-like enough to justify one.
 - **Admin:** Filament panel at `/admin` (admins only), used for moderation and deletes. Normal users manage their rescues in the public UI, which is simpler than giving them a panel.
 - **Content pages:** `resources/content/*.md` (front-matter + Markdown), rendered through one route. They're edited in git by people or LLMs, and reviewed in PRs. No page builder needed.
 
@@ -69,7 +69,7 @@ rescue_user      rescue_id, user_id, role ENUM('victim','line_rescuer','ground_r
 
 - Ranking = `SELECT user_id, COUNT(*) FROM rescue_user WHERE role=? GROUP BY user_id ORDER BY 2 DESC`. Swap in points later if the rules call for it.
 - A profile is the user's `rescue_user` rows joined to `rescues`.
-- **Authorization (one policy):** a user can view any rescue, can update if they're one of its participants, and only admins can delete.
+- **Authorization (one policy):** a user can view any rescue, can update if they submitted it, and only admins can delete.
 
 ## Auth — ISA users
 
@@ -84,7 +84,7 @@ Consequences:
 
 1. **ISA must register a new Cognito app client** for this site, with our callback URL. That's the one external dependency. Ask ISA early.
 2. Login: Socialite + `socialiteproviders/cognito`. On callback, upsert `users` by `cognito_sub`, then fetch name and avatar.
-3. **Picking "involved people":** only people who have logged in at least once are searchable, from the local `users` table. To add someone who hasn't logged in yet, enter their ISA ID or email. This creates a placeholder user that gets claimed when they first log in (matched by ISA ID or email).
+3. **No picking of other people:** each user submits for themselves, with one role, so the missing user search doesn't matter. `rescue_user` can still hold several people for older rescues, and placeholder users from that time are claimed when they first log in (matched by ISA ID or email).
 
 ## LLM integration (the "fully manageable" part)
 

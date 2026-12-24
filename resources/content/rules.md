@@ -19,11 +19,13 @@ title: Rules
 
 1. Log in with your ISA account.
 2. Upload a photo that clearly shows the rescue happening.
-3. Add everyone involved and their role. People who don't have an account on this site yet can be added later by ISA ID or email. The rescue shows up on their profile once they log in.
+3. Choose your role in the rescue.
+
+You can only submit for yourself, once per rescue. Everyone else who took part and wants to participate must log in and make their own submission.
 
 ## Scoring
 
-Each rescue counts one point per role for each person involved.
+Each submission counts one point for you, in the role you chose.
 
 ## Fair play
 

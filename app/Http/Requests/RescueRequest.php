@@ -3,12 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Enums\RescueRole;
-use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
-use Illuminate\Validation\Validator;
 
 class RescueRequest extends FormRequest
 {
@@ -30,9 +27,7 @@ class RescueRequest extends FormRequest
                 $this->route('rescue') ? 'nullable' : 'required',
                 File::image()->types(self::IMAGE_TYPES)->max(self::MAX_IMAGE_MB * 1024),
             ],
-            'participants' => ['required', 'array', 'min:1'],
-            'participants.*.person' => ['required', 'string', 'max:255'],
-            'participants.*.role' => ['required', Rule::enum(RescueRole::class)],
+            'role' => ['required', Rule::enum(RescueRole::class)],
         ];
     }
 
@@ -44,58 +39,13 @@ class RescueRequest extends FormRequest
         ];
     }
 
-    public function after(): array
-    {
-        return [function (Validator $validator) {
-            foreach ($this->input('participants', []) as $i => $row) {
-                if (! $this->isIdentifier($row['person'] ?? '')) {
-                    $validator->errors()->add("participants.$i.person", 'Pick a person from the list, or enter an ISA ID (ISA_XXXXXXXX) or email.');
-                }
-            }
-        }];
-    }
-
     public function rescueData(): array
     {
         return $this->safe()->only(['happened_on', 'location', 'description']);
     }
 
-    /**
-     * Resolve each row to a user, creating placeholders for people who haven't logged in yet.
-     *
-     * @return array<int, list<RescueRole>>
-     */
-    public function participants(): array
+    public function role(): RescueRole
     {
-        $roles = [];
-
-        foreach ($this->validated('participants') as $row) {
-            $user = $this->resolve(trim($row['person']));
-            $role = RescueRole::from($row['role']);
-
-            if (! in_array($role, $roles[$user->id] ?? [], true)) {
-                $roles[$user->id][] = $role;
-            }
-        }
-
-        return $roles;
-    }
-
-    private function resolve(string $person): User
-    {
-        if (Str::startsWith(strtoupper($person), 'ISA_')) {
-            $isaId = strtoupper($person);
-
-            return User::firstOrCreate(['isa_id' => $isaId], ['name' => $isaId]);
-        }
-
-        return User::firstOrCreate(['email' => strtolower($person)], ['name' => Str::before($person, '@')]);
-    }
-
-    private function isIdentifier(string $person): bool
-    {
-        $person = trim($person);
-
-        return preg_match('/^ISA_[0-9A-F]{8}$/i', $person) || filter_var($person, FILTER_VALIDATE_EMAIL);
+        return RescueRole::from($this->validated('role'));
     }
 }

@@ -50,7 +50,7 @@ class McpTest extends TestCase
     {
         $person = User::factory()->create();
         $theirs = Rescue::factory()->create(['location' => 'Lake Garda']);
-        $theirs->syncParticipants([$person->id => [RescueRole::Victim]]);
+        $theirs->setRole($person, RescueRole::Victim);
         Rescue::factory()->create(['location' => 'Somewhere else']);
 
         RescueServer::actingAs(User::factory()->admin()->create())
@@ -66,11 +66,11 @@ class McpTest extends TestCase
         $once = User::factory()->create(['name' => 'Once Rescuer']);
         $victim = User::factory()->create(['name' => 'Only Victim']);
 
-        Rescue::factory(2)->create()->each(fn (Rescue $rescue) => $rescue->syncParticipants([
-            $often->id => [RescueRole::LineRescuer],
-            $victim->id => [RescueRole::Victim],
-        ]));
-        Rescue::factory()->create()->syncParticipants([$once->id => [RescueRole::LineRescuer]]);
+        Rescue::factory(2)->create()->each(function (Rescue $rescue) use ($often, $victim) {
+            $rescue->setRole($often, RescueRole::LineRescuer);
+            $rescue->setRole($victim, RescueRole::Victim);
+        });
+        Rescue::factory()->create()->setRole($once, RescueRole::LineRescuer);
 
         RescueServer::actingAs(User::factory()->admin()->create())
             ->tool(RankingTool::class, ['role' => 'line_rescuer'])
@@ -117,9 +117,10 @@ class McpTest extends TestCase
         $placeholder = User::factory()->placeholder()->create();
         $real = User::factory()->create();
         $shared = Rescue::factory()->create();
-        $shared->syncParticipants([$placeholder->id => [RescueRole::Victim], $real->id => [RescueRole::Victim]]);
+        $shared->setRole($placeholder, RescueRole::Victim);
+        $shared->setRole($real, RescueRole::Victim);
         $submitted = Rescue::factory()->for($placeholder, 'creator')->create();
-        $submitted->syncParticipants([$placeholder->id => [RescueRole::GroundRescuer]]);
+        $submitted->setRole($placeholder, RescueRole::GroundRescuer);
 
         RescueServer::actingAs(User::factory()->admin()->create())
             ->tool(MergeUsersTool::class, ['placeholder_id' => $placeholder->id, 'into_user_id' => $real->id])
