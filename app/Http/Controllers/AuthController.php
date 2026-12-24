@@ -83,7 +83,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Existing account, or a placeholder someone created when adding this person to a rescue.
+     * Existing account, or a placeholder from when people could still be added to someone else's rescue.
      */
     private function findOrClaim(CognitoUser $cognito): User
     {

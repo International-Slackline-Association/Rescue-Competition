@@ -27,25 +27,13 @@ class Rescue extends Model
         return $this->belongsToMany(User::class)->withPivot('role');
     }
 
-    public function involves(User $user): bool
-    {
-        return $this->participants()->whereKey($user->id)->exists();
-    }
-
     /**
-     * Replace all participants with the given [user_id => [role, ...]] map.
-     *
-     * @param  array<int, list<RescueRole>>  $rolesByUser
+     * Give $user this one role in the rescue, replacing any role they had. Other participants stay as they are.
      */
-    public function syncParticipants(array $rolesByUser): void
+    public function setRole(User $user, RescueRole $role): void
     {
-        $this->participants()->detach();
-
-        foreach ($rolesByUser as $userId => $roles) {
-            foreach ($roles as $role) {
-                $this->participants()->attach($userId, ['role' => $role]);
-            }
-        }
+        $this->participants()->detach($user);
+        $this->participants()->attach($user, ['role' => $role]);
     }
 
     public function imageUrl(): string

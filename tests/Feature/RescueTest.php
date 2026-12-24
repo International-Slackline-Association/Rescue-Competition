@@ -26,7 +26,7 @@ class RescueTest extends TestCase
         $this->get(route('rescues.create'))->assertRedirect(route('login'));
     }
 
-    public function test_user_submits_a_rescue_with_known_and_new_people(): void
+    public function test_user_submits_a_rescue_for_themselves_only(): void
     {
         $me = User::factory()->create();
         $friend = User::factory()->create();
@@ -35,31 +35,31 @@ class RescueTest extends TestCase
             'happened_on' => '2026-09-01',
             'location' => 'Lake Garda',
             'image' => UploadedFile::fake()->image('proof.jpg'),
-            'participants' => [
-                ['person' => $me->isa_id, 'role' => 'line_rescuer'],
-                ['person' => $friend->isa_id, 'role' => 'ground_rescuer'],
-                ['person' => 'isa_0000abcd', 'role' => 'victim'],
-                ['person' => 'Newbie@Example.org', 'role' => 'ground_rescuer'],
-            ],
+            'role' => 'line_rescuer',
+            'participants' => [['person' => $friend->isa_id, 'role' => 'victim']],
         ])->assertRedirect();
 
         $rescue = Rescue::sole();
         Storage::disk('public')->assertExists($rescue->image_path);
-        $this->assertCount(4, $rescue->participants);
-        $this->assertDatabaseHas('users', ['isa_id' => 'ISA_0000ABCD', 'cognito_sub' => null]);
-        $this->assertDatabaseHas('users', ['email' => 'newbie@example.org', 'cognito_sub' => null]);
+        $this->assertSame([[$me->id, 'line_rescuer']], $this->rolesIn($rescue));
     }
 
-    public function test_unknown_people_are_rejected(): void
+    #[DataProvider('rejectedRoles')]
+    public function test_a_valid_role_is_required(?string $role): void
     {
         $this->actingAs(User::factory()->create())->post(route('rescues.store'), [
             'happened_on' => '2026-09-01',
             'location' => 'Lake Garda',
             'image' => UploadedFile::fake()->image('proof.jpg'),
-            'participants' => [['person' => 'just a name', 'role' => 'victim']],
-        ])->assertSessionHasErrors('participants.0.person');
+            'role' => $role,
+        ])->assertSessionHasErrors('role');
 
         $this->assertDatabaseCount('rescues', 0);
+    }
+
+    public static function rejectedRoles(): array
+    {
+        return ['missing' => [null], 'unknown' => ['hero']];
     }
 
     #[DataProvider('rejectedPhotos')]
@@ -71,7 +71,7 @@ class RescueTest extends TestCase
             'happened_on' => '2026-09-01',
             'location' => 'Lake Garda',
             'image' => UploadedFile::fake()->image($name)->size($kilobytes),
-            'participants' => [['person' => $user->isa_id, 'role' => 'victim']],
+            'role' => 'victim',
         ])->assertSessionHasErrors(['image' => $message]);
 
         $this->assertDatabaseCount('rescues', 0);
@@ -93,14 +93,38 @@ class RescueTest extends TestCase
             ->assertSee('That file is too large');
     }
 
-    public function test_only_involved_people_can_edit(): void
+    public function test_only_the_submitter_can_edit(): void
     {
         $involved = User::factory()->create();
         $rescue = Rescue::factory()->create();
-        $rescue->syncParticipants([$involved->id => [RescueRole::Victim]]);
+        $rescue->setRole($involved, RescueRole::Victim);
 
-        $this->actingAs($involved)->get(route('rescues.edit', $rescue))->assertOk();
-        $this->actingAs(User::factory()->create())->get(route('rescues.edit', $rescue))->assertForbidden();
+        $this->actingAs($rescue->creator)->get(route('rescues.edit', $rescue))->assertOk();
+        $this->actingAs($involved)->get(route('rescues.edit', $rescue))->assertForbidden();
+        $this->actingAs($involved)->put(route('rescues.update', $rescue), [
+            'happened_on' => '2026-09-01',
+            'location' => 'Lake Garda',
+            'role' => 'victim',
+        ])->assertForbidden();
+    }
+
+    public function test_admin_edit_changes_the_submitters_role_and_keeps_people_on_older_rescues(): void
+    {
+        $friend = User::factory()->create();
+        $rescue = Rescue::factory()->create();
+        $rescue->setRole($rescue->creator, RescueRole::Victim);
+        $rescue->setRole($friend, RescueRole::LineRescuer);
+
+        $this->actingAs(User::factory()->admin()->create())->put(route('rescues.update', $rescue), [
+            'happened_on' => '2026-09-01',
+            'location' => 'Lake Garda',
+            'role' => 'ground_rescuer',
+        ])->assertRedirect(route('rescues.show', $rescue));
+
+        $this->assertEqualsCanonicalizing(
+            [[$rescue->created_by, 'ground_rescuer'], [$friend->id, 'line_rescuer']],
+            $this->rolesIn($rescue),
+        );
     }
 
     public function test_only_admins_can_delete(): void
@@ -111,5 +135,13 @@ class RescueTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())->delete(route('rescues.destroy', $rescue))->assertRedirect();
 
         $this->assertModelMissing($rescue);
+    }
+
+    /**
+     * @return list<array{int, string}>
+     */
+    private function rolesIn(Rescue $rescue): array
+    {
+        return $rescue->participants()->get()->map(fn (User $user) => [$user->id, $user->pivot->role])->all();
     }
 }

@@ -15,7 +15,7 @@ class RescuesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with('creator')->withCount('participants'))
+            ->modifyQueryUsing(fn ($query) => $query->with('creator'))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 ImageColumn::make('image_path')
@@ -26,9 +26,6 @@ class RescuesTable
                     ->sortable(),
                 TextColumn::make('location')
                     ->searchable(),
-                TextColumn::make('participants_count')
-                    ->label('People')
-                    ->sortable(),
                 TextColumn::make('creator.name')
                     ->label('Submitted by')
                     ->searchable(),

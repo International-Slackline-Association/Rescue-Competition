@@ -1,7 +1,6 @@
 @php
-    $participants = old('participants', $rescue->exists
-        ? $rescue->participants->map(fn ($p) => ['person' => $p->isa_id ?? $p->email, 'role' => $p->pivot->role])->all()
-        : [['person' => auth()->user()->isa_id ?? auth()->user()->email, 'role' => '']]);
+    $role = old('role', $rescue->participants->firstWhere('id', $rescue->created_by)?->pivot->role);
+    $isOwn = ! $rescue->exists || $rescue->created_by === auth()->id();
 @endphp
 
 <x-layout :title="$rescue->exists ? 'Edit rescue' : 'Submit a rescue'">
@@ -46,22 +45,19 @@
             <textarea id="description" name="description" rows="4" class="field">{{ old('description', $rescue->description) }}</textarea>
         </div>
 
-        <fieldset>
-            <legend class="label">Involved people</legend>
-            <p class="mb-3 text-sm text-muted">Search by name, or enter the ISA ID or email of someone who hasn't logged in yet.</p>
-            <div data-participants class="space-y-2">
-                @foreach ($participants as $i => $row)
-                    @include('rescues.participant-row', ['i' => $i, 'row' => $row])
+        <div>
+            <label for="role" class="label">{{ $isOwn ? 'Your role' : 'Role of '.$rescue->creator->name }}</label>
+            <select id="role" name="role" required class="field">
+                <option value="">Role…</option>
+                @foreach (\App\Enums\RescueRole::cases() as $option)
+                    <option value="{{ $option->value }}" @selected($role === $option->value)>{{ $option->label() }}</option>
                 @endforeach
-            </div>
-            @error('participants') <p class="mt-1 text-sm text-edge">{{ $message }}</p> @enderror
-            <button type="button" data-add-participant class="btn-ghost mt-3">+ Add person</button>
-        </fieldset>
-
-        <datalist id="people"></datalist>
-        <template id="participant-row">
-            @include('rescues.participant-row', ['i' => '__i__', 'row' => ['person' => '', 'role' => '']])
-        </template>
+            </select>
+            @error('role') <p class="mt-1 text-sm text-edge">{{ $message }}</p> @enderror
+            @if ($isOwn)
+                <p class="mt-1 text-sm text-muted">This submission counts for you only. Everyone else who took part logs in and submits their own.</p>
+            @endif
+        </div>
 
         <div>
             <button class="btn">{{ $rescue->exists ? 'Save changes' : 'Submit rescue' }}</button>

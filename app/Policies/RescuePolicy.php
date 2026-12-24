@@ -29,7 +29,7 @@ class RescuePolicy
 
     public function update(User $user, Rescue $rescue): bool
     {
-        return $rescue->created_by === $user->id || $rescue->involves($user);
+        return $rescue->created_by === $user->id;
     }
 
     public function delete(User $user, Rescue $rescue): bool

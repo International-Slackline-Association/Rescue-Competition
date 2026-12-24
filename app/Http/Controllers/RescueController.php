@@ -36,7 +36,7 @@ class RescueController extends Controller
             $rescue->created_by = $request->user()->id;
             $rescue->image_path = $request->file('image')->store('rescues', 'public');
             $rescue->save();
-            $rescue->syncParticipants($request->participants());
+            $rescue->setRole($request->user(), $request->role());
 
             return $rescue;
         });
@@ -48,7 +48,7 @@ class RescueController extends Controller
     {
         Gate::authorize('update', $rescue);
 
-        return view('rescues.form', ['rescue' => $rescue->load('participants')]);
+        return view('rescues.form', ['rescue' => $rescue->load('participants', 'creator')]);
     }
 
     public function update(RescueRequest $request, Rescue $rescue): RedirectResponse
@@ -65,7 +65,7 @@ class RescueController extends Controller
             }
 
             $rescue->save();
-            $rescue->syncParticipants($request->participants());
+            $rescue->setRole($rescue->creator, $request->role());
         });
 
         return redirect()->route('rescues.show', $rescue)->with('status', 'Rescue updated.');

@@ -28,16 +28,11 @@ class DatabaseSeeder extends Seeder
         Rescue::factory(20)
             ->recycle($users)
             ->create()
-            ->each(function (Rescue $rescue) use ($users) {
+            ->each(function (Rescue $rescue) {
                 // One file per rescue: deleting a rescue deletes its photo.
                 $rescue->update(['image_path' => Storage::disk('public')->putFile('rescues', UploadedFile::fake()->image('example.jpg', 1200, 900))]);
 
-                [$victim, $line, $ground] = $users->random(3)->all();
-                $rescue->syncParticipants([
-                    $victim->id => [RescueRole::Victim],
-                    $line->id => [RescueRole::LineRescuer],
-                    $ground->id => [RescueRole::GroundRescuer],
-                ]);
+                $rescue->setRole($rescue->creator, fake()->randomElement(RescueRole::cases()));
             });
     }
 }

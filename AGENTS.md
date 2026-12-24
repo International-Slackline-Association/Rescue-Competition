@@ -4,8 +4,9 @@ Read `README.md` and `docs/STACK.md` first. Key decisions:
 
 - Keep it lean: server-rendered Blade + Tailwind, no SPA, no extra packages without a reason.
 - Users come only from ISA login (Cognito). There are no passwords. `users.isa_id` uses the same derivation as isa-users (`User::isaIdFromUsername`).
-- Users without `cognito_sub` are placeholders created when someone adds them to a rescue. They are claimed on first login.
-- Permissions live in `RescuePolicy`: participants and the creator edit, only admins delete. `is_admin` is never mass assignable.
+- A submission covers only the logged-in user, with one role. Nobody can add other people; everyone submits their own.
+- Users without `cognito_sub` are placeholders from before that rule, when people could be added to a rescue. They are claimed on first login. Rescues from that time can have several participants.
+- Permissions live in `RescuePolicy`: only the creator edits, only admins delete. `is_admin` is never mass assignable.
 - Info pages are Markdown in `resources/content`. Don't move them into the database.
 - Run everything through Sail (`vendor/bin/sail ...`). Tests must pass on MySQL and SQLite (CI uses SQLite).
 

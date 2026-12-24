@@ -50,10 +50,8 @@ class PublicPagesTest extends TestCase
         [$alex, $sam] = User::factory(2)->create();
 
         foreach (range(1, 2) as $_) {
-            Rescue::factory()->create()->syncParticipants([
-                $alex->id => [RescueRole::LineRescuer],
-                $sam->id => [RescueRole::Victim],
-            ]);
+            Rescue::factory()->create()->setRole($alex, RescueRole::LineRescuer);
+            Rescue::factory()->create()->setRole($sam, RescueRole::Victim);
         }
 
         $ranking = User::ranking(RescueRole::LineRescuer)->get();
@@ -67,7 +65,7 @@ class PublicPagesTest extends TestCase
     {
         $user = User::factory()->create();
         $rescue = Rescue::factory()->create(['location' => 'Monte Piana']);
-        $rescue->syncParticipants([$user->id => [RescueRole::GroundRescuer]]);
+        $rescue->setRole($user, RescueRole::GroundRescuer);
 
         $this->get(route('people.show', $user))
             ->assertOk()
